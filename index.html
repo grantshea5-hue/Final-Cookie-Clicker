@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cookie Clicker – Fire Edition</title>
+  <style>
+    :root {
+      --bg: #05050f;
+      --card: #0f172a;
+      --gold: #fcd34d;
+      --text: #e2e8f0;
+      --dim: #94a3b8;
+      --heavenly: #c4b5fd;
+      --accent: #7c3aed;
+      --green: #86efac;
+      --red: #f87171;
+    }
+    body {
+      margin:0;
+      font-family:system-ui,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    #ticker {
+      position:fixed;
+      top:0; left:0; right:0;
+      background:rgba(0,0,0,0.7);
+      color:#fbbf24;
+      font-weight:600;
+      padding:8px 0;
+      text-align:center;
+      z-index:9998;
+      white-space:nowrap;
+      overflow:hidden;
+    }
+    #ticker span {
+      display:inline-block;
+      padding:0 100%;
+      animation:ticker 60s linear infinite;
+    }
+    @keyframes ticker {
+      0% { transform:translateX(100%); }
+      100% { transform:translateX(-100%); }
+    }
+    .container {
+      max-width:1440px;
+      margin:48px auto 24px;
+      padding:0 16px;
+      display:grid;
+      grid-template-columns:minmax(400px,1fr) 3fr;
+      gap:28px;
+    }
+    #left {
+      text-align:center;
+      position:sticky;
+      top:64px;
+      align-self:start;
+    }
+    #cookie-area {
+      position:relative;
+      width:320px;
+      height:320px;
+      margin:0 auto 28px;
+      cursor:pointer;
+    }
+    #bigCookie {
+      width:100%;
+      height:100%;
+      background:url('https://orteil.dashnet.org/cookieclicker/img/perfectCookie.png') center/contain no-repeat;
+      border-radius:50%;
+      box-shadow:0 0 80px #fcd34d88, inset 0 15px 40px #ffffff66;
+      transition:transform 0.1s;
+    }
+    #bigCookie:active { transform:scale(0.90); }
+    .particle {
+      position:absolute;
+      pointer-events:none;
+      font-weight:900;
+      font-size:2.8rem;
+      color:#fef08a;
+      text-shadow:0 0 16px #000;
+      animation:rise 1.4s forwards;
+    }
+    @keyframes rise { to { transform:translateY(-180px) scale(0.6); opacity:0; } }
+    #cookies { font-size:5.6rem; font-weight:900; color:var(--gold); text-shadow:0 0 40px #fcd34d88; }
+    #cps { font-size:1.7rem; color:var(--dim); margin:12px 0 20px; }
+    .stats { display:flex; justify-content:center; gap:48px; font-size:1.2rem; margin:24px 0; }
+    button {
+      background:linear-gradient(145deg,var(--accent),#a78bfa);
+      color:white;
+      border:none;
+      padding:14px 40px;
+      font-size:1.25rem;
+      border-radius:14px;
+      cursor:pointer;
+      margin:16px 0;
+      box-shadow:0 8px 28px rgba(124,58,237,0.5);
+      transition:all 0.22s;
+    }
+    button:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 14px 40px rgba(124,58,237,0.7); }
+    button:disabled { opacity:0.45; cursor:not-allowed; }
+    .card {
+      background:var(--card);
+      border-radius:18px;
+      padding:24px;
+      box-shadow:0 14px 40px rgba(0,0,0,0.6);
+      margin-bottom:32px;
+    }
+    .buildings-grid, .upgrades-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(380px,1fr));
+      gap:20px;
+    }
+    .building, .upgrade {
+      background:#1e293b;
+      border:1px solid #334155;
+      border-radius:16px;
+      padding:20px;
+      transition:all 0.22s;
+      cursor:pointer;
+    }
+    .building:hover:not(.locked), .upgrade:hover:not(.locked):not(.owned) {
+      transform:translateY(-4px);
+      border-color:var(--gold);
+      box-shadow:0 12px 35px rgba(250,204,21,0.22);
+    }
+    .locked { opacity:0.42; cursor:not-allowed !important; }
+    .owned { opacity:0.68; cursor:default; border-color:var(--green); }
+    .building-header { display:flex; align-items:center; gap:20px; margin-bottom:16px; }
+    .icon {
+      width:72px;
+      height:72px;
+      font-size:3rem;
+      background:#fef3c7;
+      border-radius:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 6px 18px rgba(0,0,0,0.5);
+    }
+    .cost { font-size:1.7rem; font-weight:800; color:var(--gold); }
+    .contrib { color:var(--green); font-size:1.05rem; }
+    .progress-bar {
+      height:8px;
+      background:#334155;
+      border-radius:4px;
+      margin-top:10px;
+      overflow:hidden;
+    }
+    .progress-fill {
+      height:100%;
+      background:linear-gradient(90deg,var(--gold),#fbbf24);
+      transition:width 0.5s ease;
+    }
+    .heavenly-tree {
+      display:flex;
+      flex-direction:column;
+      gap:24px;
+      margin-top:24px;
+    }
+    .heavenly-branch {
+      background:rgba(196,181,253,0.14);
+      border:1px solid rgba(196,181,253,0.38);
+      border-radius:16px;
+      padding:20px;
+    }
+    .heavenly-branch h4 { margin:0 0 16px 0; color:var(--heavenly); font-size:1.35rem; }
+    .heavenly-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+      gap:16px;
+    }
+    .heavenly-item {
+      background:rgba(196,181,253,0.16);
+      border:1px solid rgba(196,181,253,0.42);
+      border-radius:12px;
+      padding:18px;
+      cursor:pointer;
+      transition:all 0.24s;
+    }
+    .heavenly-item:hover:not(.owned):not(.locked) {
+      background:rgba(196,181,253,0.3);
+      transform:translateY(-4px);
+    }
+    .heavenly-item.owned { opacity:0.68; cursor:default; border-color:var(--green); }
+    .heavenly-item.locked { opacity:0.4; cursor:not-allowed; }
+    #golden {
+      position:fixed;
+      width:120px;
+      height:120px;
+      background:url('https://orteil.dashnet.org/cookieclicker/img/goldCookie.png') center/contain no-repeat;
+      border-radius:50%;
+      box-shadow:0 0 100px #fcd34daa;
+      pointer-events:none;
+      opacity:0;
+      transition:opacity 0.6s;
+      z-index:9999;
+    }
+    #golden.visible { opacity:1; pointer-events:auto; cursor:pointer; }
+    .note {
+      position:fixed;
+      top:80px;
+      right:24px;
+      background:#fbbf24;
+      color:#1e293b;
+      padding:16px 28px;
+      border-radius:14px;
+      font-weight:700;
+      box-shadow:0 10px 40px rgba(0,0,0,0.7);
+      z-index:10000;
+      opacity:0;
+      transform:translateX(120%);
+      transition:all 0.45s;
+    }
+    .note.show { opacity:1; transform:translateX(0); }
+    #wrinklers {
+      position:fixed;
+      bottom:0;
+      left:0;
+      right:0;
+      height:100px;
+      pointer-events:none;
+      z-index:100;
+      display:flex;
+      justify-content:center;
+      gap:24px;
+      align-items:flex-end;
+    }
+    .wrinkler {
+      width:70px;
+      height:70px;
+      background:#4b5563;
+      border-radius:50% 50% 20% 20%;
+      cursor:pointer;
+      pointer-events:auto;
+      transition:transform 0.3s, bottom 0.6s;
+      position:relative;
+      bottom:0;
+    }
+    .wrinkler:hover { transform:scale(1.18); }
+    #modal {
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.88);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:10001;
+    }
+    .modal-content {
+      background:var(--card);
+      border-radius:24px;
+      padding:40px;
+      max-width:560px;
+      text-align:center;
+      box-shadow:0 25px 70px rgba(0,0,0,0.9);
+    }
+    @media (max-width:1000px) {
+      .container { grid-template-columns:1fr; }
+      #left { position:static; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="ticker"><span id="news">Loading news ticker...</span></div>
+
+<div class="container">
+  <div id="left">
+    <div id="cookie-area">
+      <div id="bigCookie"></div>
+    </div>
+    <div id="cookies">0 cookies</div>
+    <div id="cps">0.0 cookies / second</div>
+
+    <div class="stats">
+      <div><strong id="clicks">0</strong><br>clicks</div>
+      <div><strong id="baked">0</strong><br>baked</div>
+      <div><strong id="chips">0</strong><br>chips</div>
+    </div>
+
+    <div class="card" style="margin:28px 0;">
+      <div>Prestige level: <strong id="prestige">0</strong></div>
+      <div>Next ascension: <strong id="nextChips">0</strong> chips</div>
+      <button id="ascendBtn" disabled>Ascend</button>
+    </div>
+
+    <div class="card">
+      <h3>Achievements <small>(<span id="achCount">0</span>/<span id="achTotal">0</span>)</small></h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:12px;margin-top:16px;" id="achGrid"></div>
+    </div>
+
+    <div class="card" style="margin-top:28px;">
+      <label><input type="checkbox" id="soundToggle" checked> Enable Sounds</label>
+      <button onclick="exportSave()">Export Save</button>
+      <button onclick="promptImport()">Import Save</button>
+    </div>
+  </div>
+
+  <div id="right">
+    <div class="card">
+      <h2>Buildings</h2>
+      <div class="buildings-grid" id="buildings"></div>
+    </div>
+
+    <div class="card" style="margin-top:32px;">
+      <h2>Upgrades</h2>
+      <div class="upgrades-grid" id="upgrades"></div>
+    </div>
+
+    <div class="card" style="margin-top:32px;">
+      <h2>Heavenly Upgrades Tree</h2>
+      <div class="heavenly-tree" id="heavenlyTree"></div>
+    </div>
+  </div>
+</div>
+
+<div id="golden"></div>
+<div id="note" class="note"></div>
+<div id="wrinklers"></div>
+
+<div id="modal">
+  <div class="modal-content">
+    <h2>Ascension</h2>
+    <p>Cookies baked all time: <strong id="modalBaked">0</strong></p>
+    <p>You will gain <strong id="modalChips">0</strong> Heavenly Chips</p>
+    <p>New permanent CpS bonus: <strong id="modalBonus">+0%</strong></p>
+    <button onclick="doAscend()" style="margin:20px 12px 0;">Ascend</button>
+    <button onclick="document.getElementById('modal').style.display='none'">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ────────────────────────────────────────────────
+// STATE
+// ────────────────────────────────────────────────
+let cookies = 0;
+let baseCps = 0;
+let cookiesPerClick = 1;
+let totalClicks = 0;
+let totalBaked = 0;
+let heavenlyChips = 0;
+let prestige = 0;
+let goldenClicks = 0;
+let milk = 0;                    // 0–1 (percentage)
+let wrinklers = [];              // [{attached: timestamp}]
+let sugarLumps = 0;
+let lastLumpTime = Date.now();
+let soundEnabled = true;
+
+const buildings = [
+  {n:"Cursor",           c:15,          p:0.1,   o:0, i:"🖱️"},
+  {n:"Grandma",          c:100,         p:1,     o:0, i:"👵"},
+  {n:"Farm",             c:1100,        p:8,     o:0, i:"🌾"},
+  {n:"Mine",             c:12000,       p:47,    o:0, i:"⛏️"},
+  {n:"Factory",          c:130000,      p:260,   o:0, i:"🏭"},
+  {n:"Bank",             c:1400000,     p:1400,  o:0, i:"🏦"},
+  {n:"Temple",           c:20000000,    p:7800,  o:0, i:"⛩️"},
+  {n:"Wizard Tower",     c:330000000,   p:44000, o:0, i:"🧙‍♂️"},
+  {n:"Shipment",         c:5100000000,  p:260000,o:0, i:"🚀"},
+  {n:"Alchemy Lab",      c:75000000000, p:1600000,o:0, i:"🧪"},
+  {n:"Portal",           c:1e12,        p:1e7,   o:0, i:"🌀"},
+  {n:"Time Machine",     c:1.4e13,      p:6.5e7, o:0, i:"⌛"},
+  {n:"Antimatter Cond.", c:1.7e14,      p:4.3e8, o:0, i:"⚛️"},
+  {n:"Prism",            c:2.1e15,      p:2.9e9, o:0, i:"🌈"},
+  {n:"Chancemaker",      c:2.6e16,      p:2.1e10,o:0, i:"🎲"},
+  {n:"Fractal Engine",   c:3.1e17,      p:1.5e11,o:0, i:"♾️"},
+  {n:"Javascript Cons.", c:7.1e19,      p:1.1e12,o:0, i:"💻"},
+  {n:"Idleverse",        c:1.2e22,      p:8.3e13,o:0, i:"🌌"},
+  {n:"Cortex Baker",     c:1.9e24,      p:6.4e14,o:0, i:"🧠"},
+  {n:"You",              c:1.2e26,      p:5.1e15,o:0, i:"👤"}
+];
+
+const upgrades = [
+  // Cursor line
+  {n:"Reinforced Index Finger",   cost:100,     target:0, mult:2,   own:false},
+  {n:"Carpal Tunnel Prevention Cream", cost:500,   target:0, mult:2,   own:false},
+  {n:"Thousand Fingers",          cost:10000,   target:0, addClick:0.1, own:false},
+  {n:"Million Fingers",           cost:100000,  target:0, addClick:0.5, own:false},
+  {n:"Billion Fingers",           cost:1e9,     target:0, addClick:5,   own:false},
+  {n:"Trillion Fingers",          cost:1e12,    target:0, addClick:50,  own:false},
+  {n:"Quadrillion Fingers",       cost:1e15,    target:0, addClick:500, own:false},
+  {n:"Quintillion Fingers",       cost:1e18,    target:0, addClick:5000,own:false},
+  // Grandma line
+  {n:"Forwards from Grandma",     cost:1000,    target:1, mult:2,   own:false},
+  {n:"Farmer Grandmas",           cost:11000,   target:1, mult:2,   own:false},
+  {n:"Worker Grandmas",           cost:120000,  target:1, mult:2,   own:false},
+  {n:"Miner Grandmas",            cost:1.3e6,   target:1, mult:2,   own:false},
+  {n:"Cosmic Baker Grandmas",     cost:14e6,    target:1, mult:2,   own:false},
+  // Other buildings
+  {n:"Farm Upgrade I",            cost:11000,   target:2, mult:2,   own:false},
+  {n:"Mine Efficiency",           cost:120000,  target:3, mult:2,   own:false},
+  {n:"Factory Overclock",         cost:1.3e6,   target:4, mult:2,   own:false},
+  {n:"Bank Interest",             cost:14e6,    target:5, mult:2,   own:false},
+  {n:"Temple Faith",              cost:200e6,   target:6, mult:2,   own:false},
+  {n:"Magic Lessons",             cost:3.3e9,   target:7, mult:2,   own:false},
+  {n:"Improved Shipping",         cost:51e9,    target:8, mult:2,   own:false},
+  {n:"Gold Transmutation",        cost:750e9,   target:9, mult:2,   own:false},
+  {n:"Quantum Portal",            cost:10e12,   target:10,mult:2,   own:false},
+  {n:"Temporal Flux",             cost:140e12,  target:11,mult:2,   own:false},
+  // Kittens (scaled by milk)
+  {n:"Kitten Helpers",            cost:9e6,     target:-1, mult:1.1, own:false},
+  {n:"Kitten Workers",            cost:9e9,     target:-1, mult:1.1, own:false},
+  {n:"Kitten Engineers",          cost:9e12,    target:-1, mult:1.1, own:false},
+  {n:"Kitten Overseers",          cost:9e15,    target:-1, mult:1.1, own:false},
+  {n:"Kitten Managers",           cost:9e18,    target:-1, mult:1.1, own:false}
+];
+
+const heavenlyUpgrades = [
+  {n:"Permanent Click Boost",     cost:1,   req:[],               eff:()=>{cookiesPerClick += 0.5;}, own:false},
+  {n:"Heavenly Cookies",          cost:4,   req:[],               eff:()=>{baseCps *= 1.08;}, own:false},
+  {n:"Heralds",                   cost:50,  req:[],               eff:()=>{/* golden spawn rate */}, own:false},
+  {n:"Click Frenzy Chance",       cost:120, req:["Permanent Click Boost"], eff:()=>{/* future */}, own:false},
+  {n:"Double Click Power",        cost:500, req:["Click Frenzy Chance"],   eff:()=>{cookiesPerClick *= 2;}, own:false},
+  {n:"Kitten Helpers",            cost:100, req:["Heavenly Cookies"],      eff:()=>{baseCps *= 1.1;}, own:false},
+  {n:"Synergies Vol. I",          cost:222222, req:["Kitten Helpers"],   eff:()=>{baseCps *= 1.05;}, own:false},
+  {n:"Synergies Vol. II",         cost:2e6, req:["Synergies Vol. I"],      eff:()=>{baseCps *= 1.05;}, own:false}
+];
+
+const achievements = [
+  {id:"1", n:"Wake and bake", d:"Bake 1 cookie", cond:()=>totalBaked>=1, milk:0.01},
+  {id:"2", n:"Casual baking", d:"Bake 1,000 cookies", cond:()=>totalBaked>=1e3, milk:0.01},
+  {id:"3", n:"Serious baking", d:"Bake 1 million cookies", cond:()=>totalBaked>=1e6, milk:0.01},
+  {id:"4", n:"Billionaire", d:"Bake 1 billion cookies", cond:()=>totalBaked>=1e9, milk:0.01},
+  {id:"5", n:"Trillionaire", d:"Bake 1 trillion cookies", cond:()=>totalBaked>=1e12, milk:0.02},
+  {id:"6", n:"Click", d:"Click 100 times", cond:()=>totalClicks>=100, milk:0.01},
+  {id:"7", n:"Click frenzy", d:"Click 1,000 times", cond:()=>totalClicks>=1000, milk:0.01},
+  {id:"8", n:"Lucky!", d:"Click 1 golden cookie", cond:()=>goldenClicks>=1, milk:0.02},
+  {id:"9", n:"Golden touch", d:"Click 5 golden cookies", cond:()=>goldenClicks>=5, milk:0.02},
+  {id:"10", n:"Grandma's love", d:"Own 1 grandma", cond:()=>buildings[1].o>=1, milk:0.01},
+  {id:"11", n:"Grandma army", d:"Own 50 grandmas", cond:()=>buildings[1].o>=50, milk:0.02},
+  {id:"12", n:"Builder", d:"Own 100 buildings total", cond:()=>buildings.reduce((s,b)=>s+b.o,0)>=100, milk:0.03},
+  {id:"13", n:"Heavenly beginner", d:"Ascend once", cond:()=>prestige>=1, milk:0.03},
+  {id:"14", n:"Heavenly veteran", d:"Ascend 5 times", cond:()=>prestige>=5, milk:0.04},
+  // add more as needed — aim for ~100 in real game
+];
+
+// ────────────────────────────────────────────────
+// HELPERS
+// ────────────────────────────────────────────────
+function f(n) {
+  if (n < 1e6) return Math.floor(n).toLocaleString();
+  const s = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No'];
+  let i = 0; while (n >= 1e3 && i < s.length-1) { n /= 1e3; i++; }
+  return n.toFixed(i>0?1:0) + s[i];
+}
+
+function formatCps(val) {
+  if (val === 0) return "0.0";
+  if (val < 10) return val.toFixed(1);
+  if (val < 100) return val.toFixed(1);
+  if (val < 1000) return Math.floor(val);
+  return f(val);
+}
+
+function getCost(b) {
+  return Math.floor(b.c * Math.pow(1.15, b.o));
+}
+
+function recalcCps() {
+  baseCps = buildings.reduce((sum,b)=>sum + b.o * b.p, 0);
+  // kitten scaling
+  const kittenBonus = milk * 0.25;
+  upgrades.forEach(u => {
+    if (u.target === -1 && u.own) {
+      baseCps *= (1 + kittenBonus);
+    }
+  });
+}
+
+function notify(msg) {
+  const n = document.createElement("div");
+  n.className = "note show";
+  n.textContent = msg;
+  document.body.appendChild(n);
+  setTimeout(()=>{n.classList.remove("show"); setTimeout(()=>n.remove(),600);},3800);
+}
+
+function playSound(freq = 440, duration = 0.08, type = "sine") {
+  if (!soundEnabled) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  osc.type = type;
+  gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+// ────────────────────────────────────────────────
+// UI UPDATE
+// ────────────────────────────────────────────────
+function updateUI() {
+  document.getElementById("cookies").textContent = f(cookies) + " cookies";
+  const mult = 1 + prestige * 0.01;
+  document.getElementById("cps").textContent = formatCps(baseCps * mult) + " cookies / second";
+
+  document.getElementById("clicks").textContent = f(totalClicks);
+  document.getElementById("baked").textContent = f(totalBaked);
+  document.getElementById("chips").textContent = f(heavenlyChips);
+  document.getElementById("prestige").textContent = prestige;
+
+  const next = Math.floor(Math.sqrt(totalBaked / 1e12));
+  document.getElementById("nextChips").textContent = next;
+  document.getElementById("ascendBtn").disabled = next <= 0;
+  document.getElementById("ascendBtn").textContent = next > 0 ? `Ascend (+${next})` : "Ascend";
+
+  // Buildings
+  let bHtml = "";
+  buildings.forEach((b,i)=>{
+    const cst = getCost(b);
+    const can = cookies >= cst;
+    const timeLeft = (cst - cookies) / (baseCps * (1 + prestige * 0.01) || 1);
+    const progress = Math.min(100, (cookies / cst) * 100);
+    const single = formatCps(b.p);
+    const total = formatCps(b.o * b.p);
+    bHtml += `
+      <div class="building ${can?'':'locked'}" onclick="${can?`buyBuilding(${i})`:''}">
+        <div class="building-header">
+          <div class="icon">${b.i}</div>
+          <div>
+            <div class="building-name">${b.n}</div>
+            <div class="building-owned">${b.o} owned</div>
+          </div>
+        </div>
+        <div class="cost">${f(cst)}</div>
+        <div class="contrib">${total} cps (${single} each)</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+        ${timeLeft > 0 && timeLeft < 3600 ? `<small>${Math.ceil(timeLeft/60)} min</small>` : ''}
+      </div>`;
+  });
+  document.getElementById("buildings").innerHTML = bHtml;
+
+  // Upgrades
+  let uHtml = "";
+  upgrades.forEach((u,i)=>{
+    const can = !u.own && cookies >= u.cost;
+    const tgt = u.target !== undefined ? (u.target >= 0 ? buildings[u.target]?.n : "Global") : "Global";
+    uHtml += `
+      <div class="upgrade ${u.own?'owned':(can?'':'locked')}" onclick="${can && !u.own ? `buyUpgrade(${i})` : ''}">
+        <div style="font-weight:700;">${u.n}</div>
+        <div style="font-size:0.9rem;opacity:0.85;margin:4px 0;">${u.desc || "Effect"} (${tgt})</div>
+        <div style="color:var(--gold);font-weight:700;">${f(u.cost)}</div>
+      </div>`;
+  });
+  document.getElementById("upgrades").innerHTML = uHtml;
+
+  // Heavenly tree
+  let hHtml = "";
+  heavenlyUpgrades.forEach((u,i)=>{
+    const can = !u.own && heavenlyChips >= u.cost && (u.req || []).every(r => heavenlyUpgrades.find(h=>h.n===r)?.own);
+    const locked = (u.req || []).some(r => !heavenlyUpgrades.find(h=>h.n===r)?.own);
+    hHtml += `
+      <div class="heavenly-item ${u.own?'owned':(can?'':'locked')} ${locked?'locked':''}" onclick="${can?`buyHeavenly(${i})`:''}">
+        <div style="font-weight:700;">${u.n}</div>
+        <div style="font-size:0.85rem;opacity:0.8;margin:4px 0;">${u.desc||""}</div>
+        <div style="color:var(--heavenly);font-weight:700;">${f(u.cost)} chips ${u.own?"✓":""}</div>
+      </div>`;
+  });
+  document.getElementById("heavenlyTree").innerHTML = hHtml;
+
+  // Wrinklers
+  let wHtml = "";
+  wrinklers.forEach((w, i) => {
+    wHtml += `<div class="wrinkler" onclick="popWrinkler(${i})" title="Pop for cookies!"></div>`;
+  });
+  document.getElementById("wrinklers").innerHTML = wHtml;
+
+  // Achievements grid
+  let aHtml = "";
+  let unlockedCount = 0;
+  achievements.forEach(a => {
+    const unlocked = unlockedAchievements.includes(a.id);
+    if (unlocked) unlockedCount++;
+    aHtml += `
+      <div title="${a.d}" style="width:80px;height:80px;background:${unlocked?'linear-gradient(135deg,#fcd34d,#fbbf24)':'#1e293b'};border:2px solid ${unlocked?'#fbbf24':'#334155'};border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:${unlocked?'0 0 20px #fcd34d66':''};">
+        ${unlocked ? '🏆' : '🔒'}
+      </div>`;
+  });
+  document.getElementById("achGrid").innerHTML = aHtml;
+  document.getElementById("achCount").textContent = unlockedCount;
+  document.getElementById("achTotal").textContent = achievements.length;
+}
+
+// ────────────────────────────────────────────────
+// ACTIONS
+// ────────────────────────────────────────────────
+function clickCookie(e) {
+  cookies += cookiesPerClick;
+  totalClicks++;
+  totalBaked += cookiesPerClick;
+  playSound(880, 0.06, "triangle");
+
+  const p = document.createElement("div");
+  p.className = "particle";
+  p.textContent = "+" + f(cookiesPerClick);
+  p.style.left = e.offsetX + "px";
+  p.style.top  = e.offsetY + "px";
+  document.getElementById("cookie-area").appendChild(p);
+  setTimeout(()=>p.remove(),1400);
+
+  const c = document.getElementById("bigCookie");
+  c.style.transform = "scale(0.92)";
+  setTimeout(()=>c.style.transform="scale(1)",100);
+
+  updateUI();
+}
+
+function buyBuilding(i) {
+  const b = buildings[i];
+  const cst = getCost(b);
+  if (cookies >= cst) {
+    cookies -= cst;
+    b.o++;
+    recalcCps();
+    totalBaked += cst;
+    playSound(660, 0.1, "sawtooth");
+    updateUI();
+  }
+}
+
+function buyUpgrade(i) {
+  const u = upgrades[i];
+  if (!u.own && cookies >= u.cost) {
+    cookies -= u.cost;
+    u.own = true;
+    if (u.target !== undefined && u.target >= 0) {
+      buildings[u.target].p *= (u.mult || 1);
+    }
+    if (u.addClick) cookiesPerClick += u.addClick * buildings[0].o;
+    recalcCps();
+    playSound(1320, 0.12, "sine");
+    notify(`Purchased upgrade: ${u.n}`);
+    checkAchievements();
+    updateUI();
+  }
+}
+
+function showAscendModal() {
+  const chips = Math.floor(Math.sqrt(totalBaked / 1e12));
+  document.getElementById("modalBaked").textContent = f(totalBaked);
+  document.getElementById("modalChips").textContent = chips;
+  document.getElementById("modalBonus").textContent = `+${prestige + chips}%`;
+  document.getElementById("modal").style.display = "flex";
+}
+
+function doAscend() {
+  document.getElementById("modal").style.display = "none";
+  const chips = Math.floor(Math.sqrt(totalBaked / 1e12));
+  if (chips > 0) {
+    heavenlyChips += chips;
+    prestige += chips;
+    notify(`Ascended! Gained ${f(chips)} heavenly chips`);
+    playSound(1760, 0.4, "sine");
+  }
+  cookies = 0;
+  totalClicks = 0;
+  totalBaked = 0;
+  goldenClicks = 0;
+  buildings.forEach(b=>b.o=0);
+  wrinklers = [];
+  recalcCps();
+  updateUI();
+}
+
+function buyHeavenly(i) {
+  const u = heavenlyUpgrades[i];
+  const can = !u.own && heavenlyChips >= u.cost && (u.req || []).every(r => heavenlyUpgrades.find(h=>h.n===r)?.own);
+  if (can) {
+    heavenlyChips -= u.cost;
+    u.own = true;
+    u.eff();
+    recalcCps();
+    playSound(1480, 0.15, "triangle");
+    notify(`Purchased heavenly upgrade: ${u.n}`);
+    updateUI();
+  }
+}
+
+// ────────────────────────────────────────────────
+// WRINKLERS
+// ────────────────────────────────────────────────
+function addWrinkler() {
+  if (wrinklers.length < 10) {
+    wrinklers.push({attached: Date.now()});
+    notify("A wrinkler appeared...");
+    updateUI();
+  }
+}
+
+function popWrinkler(index) {
+  const w = wrinklers[index];
+  if (!w) return;
+  const timeAlive = (Date.now() - w.attached) / 1000;
+  const sucked = baseCps * timeAlive * 0.1;
+  const payout = sucked * (1.1 + milk); // bonus from milk
+  cookies += payout;
+  totalBaked += payout;
+  wrinklers.splice(index, 1);
+  notify(`Wrinkler popped! +${f(payout)} cookies`);
+  playSound(220, 0.3, "sawtooth");
+  updateUI();
+}
+
+// ────────────────────────────────────────────────
+// SUGAR LUMPS & MINIGAME STUB
+// ────────────────────────────────────────────────
+function updateSugarLumps() {
+  const now = Date.now();
+  if (prestige >= 1 && now - lastLumpTime > 24*60*60*1000) {
+    sugarLumps++;
+    lastLumpTime = now;
+    notify("A sugar lump appeared! (can be used for permanent upgrades or minigames)");
+  }
+}
+
+// ────────────────────────────────────────────────
+// GOLDEN COOKIE
+// ────────────────────────────────────────────────
+function spawnGolden() {
+  const g = document.getElementById("golden");
+  g.classList.add("visible");
+  g.style.left = (Math.random()*(window.innerWidth-140)+40)+"px";
+  g.style.top  = (Math.random()*(window.innerHeight-200)+80)+"px";
+
+  const dur = 45000 + Math.random()*15000;
+  const t = setTimeout(()=>g.classList.remove("visible"), dur);
+
+  g.onclick = ()=>{
+    clearTimeout(t);
+    g.classList.remove("visible");
+    goldenClicks++;
+    playSound(1760, 0.25, "sine");
+    const r = Math.random();
+    if (r<0.5) {
+      baseCps *=7; setTimeout(()=>baseCps/=7,77000);
+      notify("Frenzy ×7 for 77 seconds!");
+    } else if (r<0.85) {
+      let gain = Math.min(cookies*0.2 +13, baseCps*1200);
+      cookies += gain;
+      notify(`Lucky! +${f(gain)}`);
+    } else {
+      cookiesPerClick *=777;
+      setTimeout(()=>cookiesPerClick/=777,13000);
+      notify("Click Frenzy ×777 for 13 seconds!");
+    }
+    updateUI();
+  };
+
+  setTimeout(spawnGolden, 300000 + Math.random()*300000);
+}
+
+// ────────────────────────────────────────────────
+// NEWS TICKER
+// ────────────────────────────────────────────────
+const newsItems = [
+  "News: Local grandma bakes record 500 cookies in one sitting",
+  "News: Cookie scientists confirm chocolate chips are sentient",
+  "News: 'We are being watched', says paranoid baker",
+  "News: New study shows cookies improve mood by 420%",
+  "News: Grandma union demands better ovens",
+  "News: Mysterious golden cookies spotted worldwide",
+  "News: 'I just wanted one more', says bankrupt player",
+  "News: Wrinklers declared national treasure",
+  "News: Ascension experts warn: 'One more prestige won't hurt'",
+  "News: Milk prices skyrocket after kitten demand surge"
+];
+
+function updateNews() {
+  const random = newsItems[Math.floor(Math.random() * newsItems.length)];
+  document.getElementById("news").textContent = random + "        ";
+}
+setInterval(updateNews, 12000);
+updateNews();
+
+// ────────────────────────────────────────────────
+// ACHIEVEMENTS & MILK
+// ────────────────────────────────────────────────
+let unlockedAchievements = [];
+function checkAchievements() {
+  achievements.forEach(a => {
+    if (!unlockedAchievements.includes(a.id) && a.cond()) {
+      unlockedAchievements.push(a.id);
+      milk = Math.min(1, milk + (a.milk || 0.01));
+      notify(`Achievement unlocked: ${a.n}\n${a.d}`);
+      playSound(1660, 0.35, "triangle");
+      updateUI();
+    }
+  });
+}
+
+// ────────────────────────────────────────────────
+// LOOP + SAVE/LOAD
+// ────────────────────────────────────────────────
+let lastTick = performance.now();
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function tick() {
+  const now = performance.now();
+  const dt = Math.min((now-lastTick)/1000, 0.1);
+  lastTick = now;
+
+  const mult = 1 + prestige * 0.01;
+  let prod = baseCps * mult * dt;
+
+  // Wrinklers eat
+  const eaten = wrinklers.length * 0.05 * prod;
+  prod -= eaten;
+
+  cookies += prod;
+  totalBaked += prod + eaten; // eaten still counts toward baked total
+
+  updateSugarLumps();
+  checkAchievements();
+  updateUI();
+  requestAnimationFrame(tick);
+}
+
+function save() {
+  const d = {
+    cookies, baseCps, cookiesPerClick, totalClicks, totalBaked,
+    heavenlyChips, prestige, goldenClicks, milk, sugarLumps, lastLumpTime,
+    b: buildings.map(x=>x.o),
+    u: upgrades.map(x=>x.own),
+    h: heavenlyUpgrades.map(x=>x.own),
+    a: unlockedAchievements,
+    w: wrinklers.map(w=>w.attached)
+  };
+  localStorage.setItem("ccFire", JSON.stringify(d));
+}
+
+function load() {
+  const s = localStorage.getItem("ccFire");
+  if (!s) return;
+  try {
+    const d = JSON.parse(s);
+    cookies = d.cookies||0;
+    baseCps = d.baseCps||0;
+    cookiesPerClick = d.cookiesPerClick||1;
+    totalClicks = d.totalClicks||0;
+    totalBaked = d.totalBaked||0;
+    heavenlyChips = d.heavenlyChips||0;
+    prestige = d.prestige||0;
+    goldenClicks = d.goldenClicks||0;
+    milk = d.milk||0;
+    sugarLumps = d.sugarLumps||0;
+    lastLumpTime = d.lastLumpTime||Date.now();
+    unlockedAchievements = d.a||[];
+    if (d.b) buildings.forEach((b,i)=>b.o=d.b[i]||0);
+    if (d.u) upgrades.forEach((u,i)=>u.own=d.u[i]||false);
+    if (d.h) heavenlyUpgrades.forEach((h,i)=>h.own=d.h[i]||false);
+    wrinklers = (d.w || []).map(t => ({attached: t}));
+    recalcCps();
+  } catch(e){}
+}
+
+function exportSave() {
+  const d = localStorage.getItem("ccFire");
+  if (d) prompt("Copy this save code:", d);
+}
+
+function promptImport() {
+  const code = prompt("Paste save code:");
+  if (code) {
+    try {
+      JSON.parse(code);
+      localStorage.setItem("ccFire", code);
+      load();
+      updateUI();
+      notify("Save imported!");
+    } catch(e) {
+      notify("Invalid save code");
+    }
+  }
+}
+
+// ────────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────────
+load();
+recalcCps();
+document.getElementById("bigCookie").onclick = clickCookie;
+document.getElementById("ascendBtn").onclick = showAscendModal;
+document.getElementById("soundToggle").onchange = e => soundEnabled = e.target.checked;
+updateUI();
+spawnGolden();
+
+// Wrinklers after ~1h + random chance later
+setTimeout(() => {
+  if (totalBaked > 1e9) addWrinkler();
+  setInterval(() => {
+    if (totalBaked > 1e12 && wrinklers.length < 10 && Math.random() < 0.08) addWrinkler();
+  }, 60000);
+}, 3600000);
+
+tick();
+setInterval(save, 30000);
+window.addEventListener("beforeunload", save);
+</script>
+</body>
+</html>
